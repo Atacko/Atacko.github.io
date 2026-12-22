@@ -1,0 +1,77 @@
+html.theme-win7 *:not(pre):not(.win95-output):not(.preview-container):not(.preview-container *) { font-family: "Segoe UI", "Selawik", "Noto Sans", "Open Sans", "DejaVu Sans", sans-serif !important; }
+html.theme-win7 body { background: #fff; color: #000; font-size: 12px; }
+
+html.theme-win7 .header {
+  background: linear-gradient(to bottom, #fff 0%, #f1f5fb 100%) !important; border: 0 !important; border-bottom: 1px solid #c5d4e5 !important; color: #1e395b;
+}
+html.theme-win7 .header h1 { font-size: 20px; font-weight: normal; color: #1e395b; }
+html.theme-win7 .header p { font-size: 12px; color: #4c607a; }
+html.theme-win7 .mod-card {
+  background: #fff; border: 1px solid #d5dfe5 !important; border-radius: 3px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1), inset 0 0 0 1px #fff; transition: background 0.2s, border-color 0.2s;
+}
+html.theme-win7 .mod-card:hover { border-color: #7da2ce !important; background: linear-gradient(to bottom, #f6fafe, #dcebfb); box-shadow: 0 1px 3px rgba(0, 40, 90, 0.25), inset 0 0 0 1px rgba(255, 255, 255, 0.8); }
+html.theme-win7 .mod-cover { border-bottom: 1px solid #d5dfe5; }
+html.theme-win7 .mod-info h2 { font-size: 12px; font-weight: 600; color: #1e395b; }
+
+html.theme-win7 .btn, html.theme-win7 .win95-button {
+  border: 1px solid #707070 !important; border-radius: 3px; color: #000; font-size: 12px; padding: 3px 12px; transition: box-shadow 0.2s;
+  background: linear-gradient(to bottom, #f2f2f2 0%, #ebebeb 49%, #dddddd 50%, #cfcfcf 100%) !important; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.8);
+}
+html.theme-win7 .btn:hover, html.theme-win7 .win95-button:hover:not(:disabled) {
+  border-color: #3c7fb1 !important; background: linear-gradient(to bottom, #eaf6fd 0%, #d9f0fc 49%, #bee6fd 50%, #a7d9f5 100%) !important; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.8), 0 0 4px rgba(90, 170, 230, 0.6);
+}
+html.theme-win7 .btn:active, html.theme-win7 .win95-button:active:not(:disabled) {
+  border-color: #2c628b !important; background: linear-gradient(to bottom, #e5f4fc 0%, #c4e5f6 49%, #98d1ef 50%, #68b3db 100%) !important; box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+html.theme-win7 .win95-button:disabled { color: #838383; border-color: #adb2b5 !important; background: #f4f4f4 !important; text-shadow: none; box-shadow: none; }
+
+html.theme-win7 .ascii-container, html.theme-win7 .passgen-container, html.theme-win7 .qr-container { background: #f0f0f0; }
+html.theme-win7 .ascii-panel, html.theme-win7 .passgen-panel, html.theme-win7 .qr-panel { background: #fff; border: 1px solid #d5dfe5; border-radius: 3px; box-shadow: inset 0 0 0 1px #fff; }
+html.theme-win7 .panel-title {
+  background: linear-gradient(to bottom, #fdfdfe, #e9f0f9); color: #1e395b; font-size: 13px; font-weight: normal; padding: 5px 10px; border-bottom: 1px solid #d5dfe5; border-radius: 2px 2px 0 0;
+}
+html.theme-win7 label, html.theme-win7 .input-group label, html.theme-win7 .checkbox-group label { font-size: 12px; color: #000; }
+
+html.theme-win7 :is(input[type="text"], input[type="number"], input[type="file"], textarea, select, .win95-output, .select-input, .text-input) {
+  border: 1px solid #abadb3 !important; border-top-color: #8e8f8f !important; border-radius: 2px; background: #fff; box-shadow: none; font-size: 12px; color: #000; transition: border-color 0.2s, box-shadow 0.2s;
+}
+html.theme-win7 :is(input[type="text"], input[type="number"], textarea, select):hover { border-color: #3c7fb1 !important; }
+html.theme-win7 :is(input[type="text"], input[type="number"], textarea, select):focus { outline: none; border-color: #3399ff !important; box-shadow: 0 0 3px rgba(51, 153, 255, 0.6); }
+html.theme-win7 .win95-output { font-size: 14px; background: #fff; }
+html.theme-win7 input[type="color"] { border: 1px solid #abadb3; border-radius: 2px; background: #fff; padding: 1px; }
+html.theme-win7 input::file-selector-button { margin-right: 6px; padding: 1px 8px; border: 1px solid #707070; border-radius: 3px; background: linear-gradient(to bottom, #f2f2f2, #ebebeb 49%, #ddd 50%, #cfcfcf); font-size: 12px; }
+html.theme-win7 .image-preview-thumb { border: 1px solid #abadb3; background: #fff; }
+html.theme-win7 .preview-container { border: 1px solid #abadb3; }
+
+html.theme-win7 .checkbox-group input[type="checkbox"] {
+  -webkit-appearance: none; appearance: none; position: relative; width: 13px; height: 13px; margin: 0; border: 1px solid #8e8f8f; border-radius: 2px;
+  background: linear-gradient(135deg, #e4e4e4, #fff); box-shadow: inset 0 0 0 1px #fffa; transition: border-color 0.2s, box-shadow 0.2s;
+}
+html.theme-win7 .checkbox-group input[type="checkbox"]:hover { border-color: #3c7fb1; box-shadow: inset 0 0 0 1px #d9f0fc, 0 0 3px rgba(90, 170, 230, 0.6); }
+html.theme-win7 .checkbox-group input[type="checkbox"]:checked::after { content: ""; position: absolute; left: 3px; top: -1px; width: 4px; height: 8px; border: solid #1e395b; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+html.theme-win7 .win95-checkmark { width: 13px; height: 13px; border: 1px solid #8e8f8f; border-radius: 2px; background: linear-gradient(135deg, #e4e4e4, #fff); box-shadow: inset 0 0 0 1px #fffa; }
+html.theme-win7 .win95-checkmark:after { left: 3px; top: -1px; width: 4px; height: 8px; border-color: #1e395b; }
+html.theme-win7 .checkbox-option:hover .win95-checkmark { border-color: #3c7fb1; box-shadow: inset 0 0 0 1px #d9f0fc, 0 0 3px rgba(90, 170, 230, 0.6); }
+
+html.theme-win7 input[type="range"]::-webkit-slider-runnable-track { height: 4px; border: 1px solid #a0a0a0; border-radius: 2px; background: #d6d6d6; box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.2); }
+html.theme-win7 input[type="range"]::-webkit-slider-thumb { width: 11px; height: 20px; margin-top: -9px; border: 1px solid #707070; border-radius: 3px; background: linear-gradient(to bottom, #f6f6f6, #e4e4e4 49%, #cfcfcf 50%, #dadada); box-shadow: inset 0 0 0 1px #fffa; }
+html.theme-win7 input[type="range"]::-webkit-slider-thumb:hover { border-color: #3c7fb1; background: linear-gradient(to bottom, #eaf6fd, #d9f0fc 49%, #bee6fd 50%, #a7d9f5); }
+html.theme-win7 input[type="range"]::-moz-range-track { height: 4px; border: 1px solid #a0a0a0; border-radius: 2px; background: #d6d6d6; }
+html.theme-win7 input[type="range"]::-moz-range-thumb { width: 11px; height: 20px; border: 1px solid #707070; border-radius: 3px; background: linear-gradient(to bottom, #f6f6f6, #e4e4e4 49%, #cfcfcf 50%, #dadada); }
+
+html.theme-win7 #strengthIndicator { border: 1px solid #abadb3; background: #fff; border-radius: 2px; }
+html.theme-win7 .strength-bar-track { height: 15px; border: 1px solid #bcbcbc; border-radius: 3px; background: #e6e6e6; box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.15); }
+html.theme-win7 .strength-fill { background-image: linear-gradient(to bottom, rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0.08) 50%, rgba(0, 0, 0, 0.08) 51%, rgba(255, 255, 255, 0.2)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35); }
+
+html.theme-win7 ::-webkit-scrollbar { width: 17px; height: 17px; }
+html.theme-win7 ::-webkit-scrollbar-track { background: linear-gradient(90deg, #e5e5e5, #f5f5f5); border: 0; }
+html.theme-win7 ::-webkit-scrollbar-thumb { border: 1px solid #979797; border-radius: 3px; background: linear-gradient(90deg, #f3f3f3, #dcdcdc 50%, #cbcbcb); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.8); }
+html.theme-win7 ::-webkit-scrollbar-thumb:hover { border-color: #3c7fb1; background: linear-gradient(90deg, #eaf6fd, #bee6fd 50%, #a7d9f5); }
+html.theme-win7 ::-webkit-scrollbar-button { display: block; width: 17px; height: 17px; border: 1px solid #bbb; background: linear-gradient(90deg, #f3f3f3, #dcdcdc); }
+
+html.theme-win7 body.radio-choice { background: #f0f0f0; }
+html.theme-win7 .rc-main { background: #fff; }
+html.theme-win7 .rc-footer { background: #f0f0f0; border-top: 1px solid #dfdfdf; padding: 12px; }
+html.theme-win7 .rc-title { font-size: 15px; font-weight: normal; color: #003399; }
+html.theme-win7 .rc-text { font-size: 12px; color: #000; }
+html.theme-win7 .rc-icon { border: 1px solid #2a5ea8; background: radial-gradient(circle at 35% 30%, #bfe0fb, #2f7fd6 70%); box-shadow: inset 0 0 0 1px #fff9, 0 1px 3px rgba(0, 0, 0, 0.3); }

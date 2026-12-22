@@ -1,0 +1,71 @@
+html.theme-xp *:not(pre):not(.win95-output):not(.preview-container):not(.preview-container *) { font-family: Tahoma, Verdana, "DejaVu Sans", sans-serif !important; }
+html.theme-xp, html.theme-xp body { background: #ece9d8 !important; }
+html.theme-xp body { color: #000; font-size: 11px; }
+
+html.theme-xp .header {
+  background: linear-gradient(to right, #1c5bd1 0%, #3a82f0 60%, #7ab0ff 100%) !important;
+  border: 0 !important; border-bottom: 1px solid #0831d9 !important; color: #fff;
+}
+html.theme-xp .header h1 { font-family: "Trebuchet MS", Tahoma, sans-serif !important; font-size: 20px; font-weight: bold; text-shadow: 1px 1px 2px rgba(0, 0, 40, 0.6); }
+html.theme-xp .header p { font-size: 11px; color: #d6e3ff; }
+html.theme-xp .mod-card {
+  background: #fff; border: 1px solid #7f9db9 !important; border-radius: 3px; box-shadow: 1px 1px 3px rgba(0, 0, 0, 0.2); transition: box-shadow 0.15s;
+}
+html.theme-xp .mod-card:hover { border-color: #316ac5 !important; box-shadow: 0 0 0 1px #316ac5, 1px 1px 4px rgba(0, 0, 0, 0.3); }
+html.theme-xp .mod-cover { border-bottom: 1px solid #7f9db9; }
+html.theme-xp .mod-info { background: linear-gradient(to bottom, #fff, #ece9d8); }
+html.theme-xp .mod-info h2 { font-size: 11px; font-weight: bold; color: #000; }
+html.theme-xp .mod-card:hover .mod-info { background: #316ac5; }
+html.theme-xp .mod-card:hover .mod-info h2 { color: #fff; }
+
+html.theme-xp .btn, html.theme-xp .win95-button {
+  border: 1px solid #003c74 !important; border-radius: 3px; color: #000; font-size: 11px; padding: 3px 12px;
+  background: linear-gradient(to bottom, #fff 0%, #f4f3ee 60%, #ece9d8 86%, #d6d0c5 100%) !important;
+}
+html.theme-xp .btn:hover, html.theme-xp .win95-button:hover:not(:disabled) { box-shadow: inset 0 0 0 2px #f8b330; }
+html.theme-xp .btn:active, html.theme-xp .win95-button:active:not(:disabled) { background: linear-gradient(to bottom, #cdcac3, #e3e3db) !important; box-shadow: none; }
+html.theme-xp .win95-button:disabled { color: #aca899; border-color: #c9c7ba !important; background: #f4f3ee !important; text-shadow: none; }
+
+html.theme-xp .ascii-container, html.theme-xp .passgen-container, html.theme-xp .qr-container { background: #ece9d8; }
+html.theme-xp .ascii-panel, html.theme-xp .passgen-panel, html.theme-xp .qr-panel { background: #fcfcfe; border: 1px solid #919b9c; border-radius: 4px; }
+html.theme-xp .panel-title {
+  background: linear-gradient(to right, #fff 0%, #c6d3f7 100%); color: #215dc6; font-size: 11px; font-weight: bold; padding: 4px 8px; border-radius: 3px 3px 0 0; border-bottom: 1px solid #d0d7ec;
+}
+html.theme-xp label, html.theme-xp .input-group label, html.theme-xp .checkbox-group label { font-size: 11px; color: #000; }
+
+html.theme-xp :is(input[type="text"], input[type="number"], input[type="file"], textarea, select, .win95-output, .select-input, .text-input) {
+  border: 1px solid #7f9db9 !important; border-radius: 0; background: #fff; box-shadow: none; font-size: 11px; color: #000;
+}
+html.theme-xp .win95-output { background: #fff; font-size: 14px; }
+html.theme-xp input[type="color"] { border: 1px solid #7f9db9; border-radius: 0; background: #fff; padding: 1px; }
+html.theme-xp input::file-selector-button { margin-right: 6px; padding: 1px 8px; border: 1px solid #003c74; border-radius: 3px; background: linear-gradient(to bottom, #fff, #ece9d8 86%, #d6d0c5); font-size: 11px; }
+html.theme-xp .image-preview-thumb { border: 1px solid #7f9db9; background: #fff; }
+html.theme-xp .preview-container { border: 1px solid #7f9db9; }
+
+html.theme-xp .checkbox-group input[type="checkbox"] {
+  -webkit-appearance: none; appearance: none; position: relative; width: 13px; height: 13px; margin: 0; border: 1px solid #1c5180; border-radius: 2px;
+  background: linear-gradient(135deg, #dcdcd7, #fff); accent-color: auto;
+}
+html.theme-xp .checkbox-group input[type="checkbox"]:hover { border-color: #f8b330; }
+html.theme-xp .checkbox-group input[type="checkbox"]:checked::after { content: ""; position: absolute; left: 3px; top: -1px; width: 4px; height: 8px; border: solid #21a121; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+html.theme-xp .win95-checkmark { width: 13px; height: 13px; border: 1px solid #1c5180; border-radius: 2px; background: linear-gradient(135deg, #dcdcd7, #fff); }
+html.theme-xp .win95-checkmark:after { left: 3px; top: -1px; width: 4px; height: 8px; border-color: #21a121; }
+html.theme-xp .checkbox-option:hover .win95-checkmark { border-color: #f8b330; }
+
+html.theme-xp input[type="range"]::-webkit-slider-runnable-track { height: 4px; border: 1px solid #919b9c; border-radius: 2px; background: #e8e6da; }
+html.theme-xp input[type="range"]::-webkit-slider-thumb { width: 11px; height: 21px; margin-top: -9px; border: 1px solid #7f9db9; border-radius: 2px; background: linear-gradient(to bottom, #fff, #ece9d8 85%, #cfd7e6); }
+html.theme-xp input[type="range"]::-moz-range-track { height: 4px; border: 1px solid #919b9c; border-radius: 2px; background: #e8e6da; }
+html.theme-xp input[type="range"]::-moz-range-thumb { width: 11px; height: 21px; border: 1px solid #7f9db9; border-radius: 2px; background: linear-gradient(to bottom, #fff, #ece9d8 85%, #cfd7e6); }
+
+html.theme-xp #strengthIndicator { border: 1px solid #7f9db9; background: #fff; }
+html.theme-xp .strength-bar-track { height: 15px; border: 1px solid #686868; border-radius: 3px; background: #fff; }
+html.theme-xp .strength-fill { background-image: repeating-linear-gradient(to right, transparent 0 7px, #fff 7px 9px); }
+
+html.theme-xp ::-webkit-scrollbar { width: 17px; height: 17px; }
+html.theme-xp ::-webkit-scrollbar-track { background: #f3f1ec; border: 0; }
+html.theme-xp ::-webkit-scrollbar-thumb { border: 1px solid #fff; border-radius: 3px; background: linear-gradient(90deg, #c9d9fd, #a9c0f8 50%, #8fb0f5); box-shadow: inset 0 0 0 1px #7f9fe8; }
+html.theme-xp ::-webkit-scrollbar-button { display: block; width: 17px; height: 17px; border: 1px solid #fff; border-radius: 3px; background: #c4d5fb; box-shadow: inset 0 0 0 1px #8aa8ee; }
+
+html.theme-xp .rc-text, html.theme-xp .rc-title { font-size: 11px; color: #000; }
+html.theme-xp .rc-title { font-size: 12px; }
+html.theme-xp .rc-icon { border: 2px solid #fff; background: radial-gradient(circle at 35% 30%, #8dbcf7, #1b57c8 70%); box-shadow: 0 0 0 1px #1c4cae, 1px 1px 3px rgba(0, 0, 0, 0.4); }

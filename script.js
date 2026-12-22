@@ -43,6 +43,21 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("desktop").style.backgroundColor = "#008080"
   }
 
+  let currentWallpaper = randomWallpaperSrc
+  window.changeWallpaper = () => {
+    if (wallpapers.length < 2) return
+    let next
+    do {
+      next = getRandomWallpaper()
+    } while (next === currentWallpaper)
+    const img = new Image()
+    img.onload = () => {
+      currentWallpaper = next
+      document.getElementById("desktop").style.backgroundImage = `url('${next}')`
+    }
+    img.src = next
+  }
+
   const gamesGrid = document.getElementById("gamesGrid")
 
   if (gamesGrid) {
@@ -753,6 +768,7 @@ function setupWindowEvents(win) {
   })
 
   closeBtn.addEventListener("click", () => {
+    if (typeof win.onClose === "function") win.onClose()
     win.remove()
     const button = document.querySelector(`.window-button[data-id="${win.id}"]`)
     if (button) button.remove()
@@ -1027,6 +1043,16 @@ function initializeRadioPlayer() {
   const volumeDisplay = document.getElementById("volume-display")
   const timeDisplay = document.getElementById("time-display")
   const radioContainer = document.querySelector(".radio-container")
+
+  const radioWindow = radioContainer.closest(".window")
+  if (radioWindow) {
+    radioWindow.onClose = () => {
+      audio.pause()
+      audio.removeAttribute("src")
+      audio.load()
+      stopTimer()
+    }
+  }
 
   let isPlaying = false
   let isPaused = false

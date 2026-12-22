@@ -1,0 +1,264 @@
+@keyframes w7-open { from { opacity: 0; transform: scale(0.93); } to { opacity: 1; transform: scale(1); } }
+@keyframes w7-menu { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes w7-fade { from { opacity: 0; } to { opacity: 1; } }
+
+body.win7 {
+  --w7-bd: #000000b3;
+  --w7-tint: rgba(55, 90, 125, 0.5);
+  --w7-stripes: linear-gradient(135deg, #fff5 70px, transparent 100px), linear-gradient(225deg, #fff5 70px, transparent 100px),
+    linear-gradient(54deg, #0002 0 4%, #6661 6% 6%, #0002 8% 10%, #0002 15% 16%, #aaa1 17% 18%, #0002 23% 24%, #bbb2 25% 26%, #0002 31% 33%, #0002 34% 34.5%, #bbb2 36% 40%, #0002 41% 41.5%, #bbb2 44% 45%, #bbb2 46% 47%, #0002 48% 49%, #0002 50% 50.5%, #0002 56% 56.5%, #bbb2 57% 63%, #0002 67% 69%, #bbb2 69.5% 70%, #0002 73.5% 74%, #bbb2 74.5% 79%, #0002 80% 84%, #aaa2 85% 86%, #0002 87%, #bbb1 90%);
+  --w7-wct-bg: linear-gradient(#ffffff80, #ffffff4d 45%, #0000001a 50%, #0000001a 75%, #ffffff80);
+  --w7-wct-bg-h: radial-gradient(circle at bottom, #2aceda, transparent 65%), linear-gradient(#b6d9ee 50%, #1a6ca1 50%);
+  --w7-wct-bg-a: radial-gradient(circle at bottom, #0bfdfa, transparent 65%), linear-gradient(#86a7bc 50%, #092747 50%);
+  --w7-close-bg: radial-gradient(circle at -60% 50%, #0007 5% 10%, #0000 50%), radial-gradient(circle at 160% 50%, #0007 5% 10%, #0000 50%), linear-gradient(#e0a197e5, #cf796a 25% 50%, #d54f36 50%);
+  --w7-close-bg-h: radial-gradient(circle at 50% 170%, #f4e676 10% 20%, #0000 60%), radial-gradient(circle at -60% 50%, #000a 5% 10%, #0000 50%), radial-gradient(circle at 160% 50%, #000a 5% 10%, #0000 50%), linear-gradient(#fb9d8b, #ee6d56 25% 50%, #d42809 50%);
+  --w7-close-bg-a: radial-gradient(circle at 50% 170%, #dcc03f 10% 20%, #0000 60%), radial-gradient(circle at -60% 50%, #000 5% 10%, #0000 50%), radial-gradient(circle at 160% 50%, #000 5% 10%, #0000 50%), linear-gradient(#d1a894, #b67562 25% 50%, #7d0d01 50%);
+}
+
+body.win7 *:not(.fab) { font-family: "Segoe UI", "Selawik", "Noto Sans", "Open Sans", "DejaVu Sans", sans-serif; }
+body.win7 .display, body.win7 .display *:not(.fab) { font-family: "Digital", monospace; }
+body.win7 { background-image: var(--w7-wall, none); background-size: cover; background-position: center bottom; background-repeat: no-repeat; }
+
+body.win7 .desktop-icon { isolation: isolate; border-radius: 3px; }
+body.win7 .desktop-icon:not(.recycle-bin):not(#theme-switch):not(#wallpaper-switch) { position: relative; }
+body.win7 .desktop-icon:hover, body.win7 .desktop-icon:active, body.win7 .desktop-icon.selected { background: none; box-shadow: none; }
+body.win7 .desktop-icon::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; z-index: -1; height: var(--w7-h, 100%); border-radius: 3px; pointer-events: none; opacity: 0;
+  transition: opacity 0.2s;
+}
+body.win7 .desktop-icon:hover::before { opacity: 1; background: linear-gradient(to bottom, rgba(255, 255, 255, 0.28), rgba(125, 162, 206, 0.2)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.4); }
+body.win7 .desktop-icon:active::before, body.win7 .desktop-icon.selected::before { opacity: 1; background: linear-gradient(to bottom, rgba(255, 255, 255, 0.36), rgba(125, 162, 206, 0.45)); box-shadow: inset 0 0 0 1px rgba(125, 162, 206, 0.9), inset 0 0 0 2px rgba(255, 255, 255, 0.35); }
+body.win7 .desktop-icon p { text-shadow: 0 0 4px rgba(0, 0, 0, 0.9), 0 1px 2px rgba(0, 0, 0, 0.8); }
+body.win7 .selection-rectangle { border: 1px solid #3399ff; background-color: rgba(51, 153, 255, 0.25); }
+
+body.win7 .taskbar { height: 40px; border-top: 0; background: transparent; box-shadow: none; }
+body.win7 .taskbar::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: var(--w7-stripes) left center / 100vw 100vh no-repeat fixed, linear-gradient(to bottom, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.04) 45%, rgba(0, 0, 0, 0.06) 100%), var(--w7-tint);
+  backdrop-filter: blur(10px) saturate(1.25); -webkit-backdrop-filter: blur(10px) saturate(1.25);
+}
+body.win7 .taskbar::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px; border-top: 1px solid rgba(0, 22, 50, 0.85); border-bottom: 1px solid rgba(190, 225, 250, 0.5); pointer-events: none; }
+body.win7 .taskbar-divider { display: none; }
+
+body.win7 .start-button {
+  position: relative; width: 38px; height: 38px; margin: 1px 8px 0 6px; padding: 0; align-self: center; border: 0; border-radius: 50%;
+  background:
+    radial-gradient(ellipse 62% 38% at 50% 108%, rgba(130, 245, 255, 0.95), rgba(60, 190, 240, 0.35) 55%, transparent 80%),
+    radial-gradient(circle at 50% 40%, #134f94 0, #0a2f5c 55%, #05172f 100%);
+  box-shadow: 0 0 0 1px rgba(0, 10, 30, 0.8), inset 0 0 0 1px rgba(205, 235, 255, 0.85), inset 0 0 0 2px rgba(60, 120, 185, 0.75), 0 1px 3px rgba(0, 0, 0, 0.5);
+  transition: filter 0.3s;
+}
+body.win7 .start-button::before {
+  content: ""; position: absolute; inset: 17%; z-index: 1; pointer-events: none; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.5));
+  background: var(--w7-logo, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='r' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ff8a4d'/%3E%3Cstop offset='1' stop-color='%23e2401b'/%3E%3C/linearGradient%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23a7e03a'/%3E%3Cstop offset='1' stop-color='%2352a312'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%2352c6ff'/%3E%3Cstop offset='1' stop-color='%230a6fd0'/%3E%3C/linearGradient%3E%3ClinearGradient id='y' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ffd84a'/%3E%3Cstop offset='1' stop-color='%23f09a0a'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23r)' d='M13 24C24 19 34 20 45 26L43 47C33 41 23 41 11 46Z'/%3E%3Cpath fill='url(%23g)' d='M50 28C61 33 72 32 86 25L84 46C71 52 61 52 48 47Z'/%3E%3Cpath fill='url(%23b)' d='M10 52C22 47 33 47 43 53L41 75C31 69 21 69 8 74Z'/%3E%3Cpath fill='url(%23y)' d='M48 53C60 58 71 58 83 52L81 74C69 80 58 79 46 75Z'/%3E%3C/svg%3E")) center / contain no-repeat;
+}
+body.win7 .start-button::after {
+  content: ""; position: absolute; left: 9%; right: 9%; top: 5%; height: 48%; z-index: 2; border-radius: 50% 50% 46% 46% / 62% 62% 38% 38%; pointer-events: none;
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.28) 70%, rgba(255, 255, 255, 0.08));
+}
+body.win7 .start-button:hover, body.win7 .start-button.w7-open { filter: brightness(1.2) saturate(1.2) drop-shadow(0 0 5px rgba(120, 210, 255, 0.95)); }
+body.win7 .start-button:active { border: 0; filter: brightness(0.85); }
+body.win7 .start-button img, body.win7 .start-button span { display: none; }
+
+body.win7 .open-windows { padding: 0 4px; }
+body.win7 .window-button {
+  position: relative; width: 58px; min-width: 58px; max-width: 58px; height: calc(100% - 2px); margin: 0 2px; padding: 0; justify-content: center; border: 0; border-radius: 3px; overflow: hidden;
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.1) 49%, rgba(255, 255, 255, 0.03) 50%, rgba(255, 255, 255, 0.12));
+  box-shadow: 0 0 0 1px rgba(0, 22, 50, 0.75), inset 0 0 0 1px rgba(255, 255, 255, 0.45); transition: background 0.25s, box-shadow 0.25s;
+}
+body.win7 .window-button::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; opacity: 0; transition: opacity 0.25s;
+  background: radial-gradient(circle at var(--mx, 50%) 100%, rgba(160, 225, 255, 0.9) 0, rgba(160, 225, 255, 0.35) 35%, transparent 72%);
+}
+body.win7 .window-button:hover::before { opacity: 1; }
+body.win7 .window-button.active {
+  border: 0; background: linear-gradient(to bottom, rgba(235, 245, 252, 0.85) 0%, rgba(205, 224, 240, 0.72) 49%, rgba(170, 200, 226, 0.7) 50%, rgba(185, 212, 234, 0.78) 100%);
+  box-shadow: 0 0 0 1px rgba(0, 22, 50, 0.8), inset 0 0 0 1px rgba(255, 255, 255, 0.85);
+}
+body.win7 .window-button img { position: relative; width: 32px; height: 32px; margin: 0; }
+body.win7 .window-button span { display: none; }
+
+body.win7 .system-tray { padding: 0; border-left: 0; }
+body.win7 .tray-icons { margin-right: 8px; }
+body.win7 .tray-icon { color: #fff; font-size: 14px; margin: 0 4px; }
+body.win7 .clock { height: 100%; margin: 0; padding: 0 8px; flex-direction: column; justify-content: center; align-items: center; text-align: center; border: 0; background: none; }
+body.win7 .clock span { font-size: 12px; line-height: 15px; color: #fff; }
+body.win7 .system-tray::after {
+  content: ""; width: 15px; height: 100%; margin-left: 2px; border-left: 1px solid rgba(255, 255, 255, 0.55); box-shadow: inset 1px 0 0 rgba(0, 22, 50, 0.6);
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.1)); transition: background 0.25s;
+}
+body.win7 .system-tray:hover::after { background: linear-gradient(to bottom, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.2)); }
+
+body.win7 .start-menu {
+  bottom: 40px; left: 0; width: 420px; height: 440px; padding: 0; border: 1px solid var(--w7-bd); border-radius: 8px;
+  background: var(--w7-stripes) left bottom / 100vw 100vh no-repeat fixed, linear-gradient(to bottom, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.02) 60px, rgba(255, 255, 255, 0) 100%), var(--w7-tint);
+  backdrop-filter: blur(12px) saturate(1.3); -webkit-backdrop-filter: blur(12px) saturate(1.3);
+  box-shadow: inset 0 0 0 1px #fffa, 0 0 14px rgba(0, 0, 0, 0.55); animation: w7-menu 0.16s ease-out;
+}
+body.win7 .start-menu-sidebar { display: none; }
+body.win7 .start-menu-items { position: absolute; left: 8px; top: 8px; bottom: 8px; width: 252px; margin: 0; padding: 6px 4px; border: 1px solid var(--w7-bd); border-radius: 5px; background: #fff; box-shadow: inset 0 0 0 1px #e7eff7, 0 0 0 1px #fff9; }
+body.win7 .start-menu-items::after { content: ""; position: absolute; left: 8px; right: 8px; bottom: 76px; height: 1px; background: #d9e1ec; }
+body.win7 .start-menu-item { height: 38px; padding: 0 8px; border-radius: 3px; color: #000; box-shadow: inset 0 0 0 1px transparent; transition: box-shadow 0.2s; }
+body.win7 .start-menu-item:hover { color: #000; background: linear-gradient(to bottom, #f4faff 0%, #dbeefc 49%, #c6e3f8 50%, #d7ecfb 100%); box-shadow: inset 0 0 0 1px #a9d0ee; }
+body.win7 .start-menu-item img { width: 32px; height: 32px; margin-right: 10px; }
+body.win7 .start-menu-item span { font-size: 12px; }
+body.win7 .start-menu-item .arrow { font-size: 9px; color: #555; }
+body.win7 .start-menu-divider { display: none; }
+
+body.win7 #programsMenuItem { position: absolute; left: 4px; right: 4px; bottom: 44px; height: 28px; }
+body.win7 #programsMenuItem img { display: none; }
+body.win7 #programsMenuItem span:not(.arrow) { font-size: 0; }
+body.win7 #programsMenuItem span:not(.arrow)::after { content: "All Programs"; font-size: 12px; font-weight: 600; }
+body.win7 #programsMenuItem .arrow { order: -1; margin: 0 16px 0 10px; font-size: 9px; color: #000; }
+
+body.win7 .w7-search { position: absolute; left: 14px; bottom: 16px; width: 238px; height: 26px; border: 1px solid #6e8bab; border-radius: 3px; background: #fff; box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.18); }
+body.win7 .w7-search input { width: calc(100% - 30px); height: 100%; padding: 0 6px; border: 0; outline: 0; background: none; font-size: 12px; color: #000; }
+body.win7 .w7-search input::placeholder { color: #777; font-style: italic; }
+body.win7 .w7-mag { position: absolute; right: 9px; top: 6px; width: 9px; height: 9px; border: 2px solid #2a5ea8; border-radius: 50%; }
+body.win7 .w7-mag::after { content: ""; position: absolute; left: 7px; top: 8px; width: 6px; height: 2px; background: #2a5ea8; transform: rotate(45deg); transform-origin: 0 0; }
+
+body.win7 .w7-start-right { position: absolute; left: 268px; right: 8px; top: 8px; bottom: 50px; padding-top: 34px; }
+body.win7 .w7-user-pic { position: absolute; top: -38px; left: 50%; width: 52px; height: 52px; margin-left: -26px; object-fit: cover; border: 3px solid rgba(255, 255, 255, 0.55); border-radius: 5px; background: #e9f1fa; box-shadow: 0 0 0 1px var(--w7-bd), 0 2px 6px rgba(0, 0, 0, 0.5); }
+body.win7 .w7-link { white-space: nowrap; height: 28px; padding: 0 8px; border-radius: 3px; line-height: 28px; font-size: 12px; color: #fff; cursor: default; box-shadow: inset 0 0 0 1px transparent; transition: background 0.2s, box-shadow 0.2s; }
+body.win7 .w7-link:hover { background: rgba(255, 255, 255, 0.2); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35); }
+body.win7 .w7-user { margin-bottom: 6px; }
+body.win7 .w7-user:hover { background: none; box-shadow: none; }
+
+body.win7 .start-menu-item:last-child {
+  position: absolute; left: 266px; right: auto; bottom: 12px; width: 120px; height: 24px; padding: 0; color: #fff; border: 1px solid var(--w7-bd); border-radius: 3px;
+  background: linear-gradient(to bottom, rgba(225, 238, 247, 0.8) 0%, rgba(175, 203, 222, 0.7) 49%, rgba(140, 178, 204, 0.7) 50%, rgba(165, 198, 218, 0.78) 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.55);
+}
+body.win7 .start-menu-item:last-child:hover { color: #fff; background: linear-gradient(to bottom, rgba(240, 249, 255, 0.9) 0%, rgba(195, 225, 245, 0.8) 49%, rgba(150, 200, 235, 0.8) 50%, rgba(180, 220, 245, 0.88) 100%); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.8), 0 0 8px rgba(120, 200, 255, 0.7); }
+body.win7 .start-menu-item:last-child img { display: none; }
+body.win7 .start-menu-item:last-child span { flex: 1; text-align: center; font-size: 0; }
+body.win7 .start-menu-item:last-child span::after { content: "Shut down"; font-size: 12px; text-shadow: 0 0 3px rgba(0, 30, 60, 0.9); }
+body.win7 .start-menu-item:last-child::after { content: "\25B8"; width: 22px; font-size: 10px; line-height: 22px; text-align: center; color: #fff; border-left: 1px solid rgba(0, 22, 50, 0.45); }
+
+body.win7 .submenu { padding: 2px; border: 1px solid #8a8f98; border-radius: 3px; background: linear-gradient(to bottom, #fdfdfe, #eef2f8); box-shadow: 2px 2px 6px rgba(0, 0, 0, 0.4), inset 0 0 0 1px rgba(255, 255, 255, 0.9); animation: w7-fade 0.15s ease-out; }
+body.win7 .submenu-item { padding: 4px 22px 4px 6px; border-radius: 3px; color: #000; box-shadow: inset 0 0 0 1px transparent; }
+body.win7 .submenu-item:hover { color: #000; background: linear-gradient(to bottom, #f4faff 0%, #dbeefc 49%, #c6e3f8 50%, #d7ecfb 100%); box-shadow: inset 0 0 0 1px #a9d0ee; }
+body.win7 .submenu-item img { width: 24px; height: 24px; margin-right: 8px; }
+body.win7 .submenu-item span { font-size: 12px; }
+
+body.win7 .window, body.win7 .clock-window {
+  padding: 0 7px 7px; border: 1px solid var(--w7-bd); border-radius: 6px 6px 0 0; background: var(--w7-tint);
+  backdrop-filter: blur(12px) saturate(1.3); -webkit-backdrop-filter: blur(12px) saturate(1.3);
+  box-shadow: 2px 2px 10px 1px var(--w7-bd), inset 0 0 0 1px #fffa; animation: w7-open 0.2s ease-out;
+}
+body.win7 .window::before, body.win7 .clock-window::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: 6px 6px 0 0; opacity: 0.6; box-shadow: inset 0 0 0 1px #fffd;
+  background: var(--w7-stripes) left center / 100vw 100vh no-repeat fixed, linear-gradient(transparent 20%, #ffffffb3 40%, transparent 41%), linear-gradient(to right, #ffffff66, #0000001a, #ffffff33);
+}
+body.win7 .window:has(.window-titlebar.inactive) { background: rgba(150, 170, 195, 0.42); box-shadow: 2px 2px 10px 1px #0000004d, inset 0 0 0 1px #fffa; }
+body.win7 .window:has(.window-titlebar.inactive)::before { opacity: 0.35; }
+body.win7 .window-titlebar, body.win7 .clock-window-titlebar { height: 29px; margin: 0 -7px; padding: 0 0 0 8px; align-items: flex-start; color: #000; background: none; border-radius: 5px 5px 0 0; }
+body.win7 .window-titlebar.inactive { background: none; color: #4a5260; }
+body.win7 .window-title, body.win7 .clock-window-title {
+  font-size: 12px; font-weight: normal; line-height: 29px; color: inherit;
+  text-shadow: 0 0 10px #fff, 0 0 10px #fff, 0 0 10px #fff, 0 0 10px #fff, 0 0 10px #fff, 0 0 10px #fff;
+}
+body.win7 .w7-icon { flex: none; width: 16px; height: 16px; margin: 6px 6px 0 0; }
+
+body.win7 .window-controls, body.win7 .clock-window-close {
+  display: flex; margin: 0 6px 0 0; background: #fff3; border: 1px solid var(--w7-bd); border-top: 0; border-radius: 0 0 5px 5px; box-shadow: 0 1px 0 #fffa, 1px 0 0 #fffa, -1px 0 0 #fffa;
+}
+body.win7 .window-control, body.win7 .clock-window-close { position: relative; box-sizing: border-box; width: 27px; height: 19px; margin: 0; padding: 0; border: 0; border-right: 1px solid var(--w7-bd); border-radius: 0; font-size: 0; background: var(--w7-wct-bg); box-shadow: inset 0 0 0 1px #fffa; }
+body.win7 .window-minimize { width: 29px; border-bottom-left-radius: 5px; }
+body.win7 .window-maximize { width: 27px; }
+body.win7 .window-close, body.win7 .clock-window-close { width: 48px; border-right: 0; border-bottom-right-radius: 5px; background: var(--w7-wct-bg), var(--w7-close-bg); }
+body.win7 .clock-window-close { margin: 0 6px 0 auto; border-bottom-left-radius: 5px; }
+body.win7 .window-control::before, body.win7 .clock-window-close::before {
+  content: ""; position: absolute; inset: 0; opacity: 0; transition: opacity 0.3s linear; box-shadow: 0 0 7px 3px #5dc4f0, inset 0 0 0 1px #fffa; background: var(--w7-wct-bg-h);
+}
+body.win7 .window-minimize::before { border-bottom-left-radius: 5px; }
+body.win7 .window-close::before, body.win7 .clock-window-close::before { border-bottom-right-radius: 5px; box-shadow: 0 0 7px 3px #e68e75, inset 0 0 0 1px #fffa; background: var(--w7-wct-bg), var(--w7-close-bg-h); }
+body.win7 .window-control:hover::before, body.win7 .clock-window-close:hover::before { opacity: 1; transition: opacity 0.1s linear; }
+body.win7 .window-control:active::before { background: var(--w7-wct-bg-a); }
+body.win7 .window-close:active::before, body.win7 .clock-window-close:active::before { background: var(--w7-wct-bg), var(--w7-close-bg-a); }
+body.win7 .window-control::after, body.win7 .clock-window-close::after { content: ""; position: absolute; left: 50%; top: 50%; }
+body.win7 .window-minimize::after { width: 9px; height: 3px; margin: 2px 0 0 -4.5px; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5); }
+body.win7 .window-maximize::after { width: 11px; height: 9px; margin: -5px 0 0 -5.5px; box-sizing: border-box; border: 2px solid #fff; border-top-width: 3px; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(0, 0, 0, 0.4); }
+body.win7 .window-close::after, body.win7 .clock-window-close::after {
+  width: 12px; height: 12px; margin: -6px 0 0 -6px; filter: drop-shadow(0 0 1px #000a);
+  background: linear-gradient(45deg, transparent 43%, #fff 43%, #fff 57%, transparent 57%), linear-gradient(-45deg, transparent 43%, #fff 43%, #fff 57%, transparent 57%);
+}
+
+body.win7 .window:has(.window-titlebar.inactive) .window-controls { border-color: #0004; background: none; }
+body.win7 .window:has(.window-titlebar.inactive) .window-control { background: none; border-right-color: #0004; box-shadow: none; }
+body.win7 .window:has(.window-titlebar.inactive) .window-close { background: none; }
+body.win7 .window:has(.window-titlebar.inactive) .window-control::after { opacity: 0.75; }
+
+body.win7 .window-menu { height: 22px; padding: 0 2px; border: 1px solid var(--w7-bd); border-bottom: 1px solid #d3dce8; background: linear-gradient(to bottom, #fcfdff, #eef2f9); box-shadow: 0 0 0 1px #fff9; }
+body.win7 .window-menu-item { padding: 0 7px; font-size: 12px; line-height: 20px; border-radius: 3px; box-shadow: inset 0 0 0 1px transparent; transition: box-shadow 0.2s; }
+body.win7 .window-menu-item:hover { color: #000; background: linear-gradient(to bottom, #f4faff 0%, #dbeefc 49%, #c6e3f8 50%, #d7ecfb 100%); box-shadow: inset 0 0 0 1px #a9d0ee; }
+body.win7 .window-content { margin: 0; border: 1px solid var(--w7-bd); background-color: #fff; box-shadow: 0 0 0 1px #fff9; }
+body.win7 .window-menu + .window-content { border-top-width: 0; }
+body.win7 .window-content[style*="#c0c0c0"] { background-color: #f0f0f0 !important; }
+body.win7 #toolsGrid p { font-size: 12px !important; }
+body.win7 .window-statusbar { height: 22px; font-size: 12px; border: 1px solid var(--w7-bd); border-top: 1px solid #dfdfdf; background: linear-gradient(to bottom, #f6f8fb, #e9eef5); box-shadow: 0 1px 0 #fff9; }
+body.win7 .window-resize { background: none; }
+
+body.win7 .clock-button, body.win7 .control-button {
+  border: 1px solid #707070 !important; border-radius: 3px; color: #000; transition: box-shadow 0.2s;
+  background: linear-gradient(to bottom, #f2f2f2 0%, #ebebeb 49%, #dddddd 50%, #cfcfcf 100%); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.8);
+}
+body.win7 .clock-button { min-width: 75px; padding: 3px 0; text-align: center; }
+body.win7 .clock-button:hover, body.win7 .control-button:hover { border-color: #3c7fb1 !important; background: linear-gradient(to bottom, #eaf6fd 0%, #d9f0fc 49%, #bee6fd 50%, #a7d9f5 100%); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.8), 0 0 4px rgba(90, 170, 230, 0.6); }
+body.win7 .clock-button:active, body.win7 .control-button:active { border-color: #2c628b !important; background: linear-gradient(to bottom, #e5f4fc 0%, #c4e5f6 49%, #98d1ef 50%, #68b3db 100%); box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.3); }
+
+body.win7 .clock-window { bottom: 42px; }
+body.win7 .clock-window-content { border: 1px solid var(--w7-bd); background: #f0f0f0; box-shadow: 0 0 0 1px #fff9; }
+body.win7 .clock-display { border: 1px solid #abadb3; font-size: 24px; }
+
+body.win7 .controls, body.win7 .volume-slider-container, body.win7 .status-bar { background-color: #f0f0f0; }
+
+body.win7 ::-webkit-scrollbar { width: 17px; height: 17px; }
+body.win7 ::-webkit-scrollbar-track { background: linear-gradient(90deg, #e5e5e5, #f5f5f5); }
+body.win7 ::-webkit-scrollbar-thumb { border: 1px solid #979797; border-radius: 3px; background: linear-gradient(90deg, #f3f3f3, #dcdcdc 50%, #cbcbcb); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.8); }
+body.win7 ::-webkit-scrollbar-thumb:hover { border-color: #3c7fb1; background: linear-gradient(90deg, #eaf6fd, #bee6fd 50%, #a7d9f5); }
+body.win7 ::-webkit-scrollbar-button:single-button { display: block; width: 17px; height: 17px; border: 1px solid #bbb; background: linear-gradient(90deg, #f3f3f3, #dcdcdc); }
+
+body.win7 .start-button.w7-orb-img {
+  width: 40px; height: 40px; margin: 0 7px 0 5px; box-shadow: none; border-radius: 50%;
+  background: var(--w7-logo) 43.7% 34.4% / 106.8% 106.8% no-repeat;
+}
+body.win7 .start-button.w7-orb-img::before, body.win7 .start-button.w7-orb-img::after { display: none; }
+
+body.win7 #toolsGrid { background-color: #fff !important; }
+body.win7 #toolsGrid .game-icon { border-radius: 3px; box-shadow: inset 0 0 0 1px transparent; transition: background 0.2s, box-shadow 0.2s; }
+body.win7 #toolsGrid .game-icon:hover { background: linear-gradient(to bottom, #f6fafe, #dcebfb); box-shadow: inset 0 0 0 1px #7da2ce; }
+body.win7 #toolsGrid .game-icon p { color: #000; }
+
+body.win7 .volume-slider-track { position: relative; height: 24px; border: 0; background: transparent; }
+body.win7 .volume-slider-track::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 10px; height: 4px; box-sizing: border-box;
+  border: 1px solid #adadad; border-radius: 2px; background: #e9ecec; box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.18), 0 1px 0 #fff;
+}
+body.win7 .volume-slider-track::after {
+  content: ""; position: absolute; left: 5px; right: 5px; bottom: 0; height: 5px; border-right: 1px solid #9a9a9a;
+  background: linear-gradient(90deg, #9a9a9a 1px, transparent 1px) 0 0 / 50% 100%;
+}
+body.win7 .volume-slider-thumb {
+  z-index: 2; top: 0; width: 11px; height: 21px; border: 0; background: transparent center / 100% 100% no-repeat;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 21'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23fdfdfd'/%3E%3Cstop offset='1' stop-color='%23cdcdcd'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M.5.5h10v13l-5 7-5-7z' fill='url(%23g)' stroke='%236e6e6e'/%3E%3C/svg%3E");
+}
+body.win7 .volume-slider-thumb:hover {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 21'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23eef8ff'/%3E%3Cstop offset='1' stop-color='%239fd4f5'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M.5.5h10v13l-5 7-5-7z' fill='url(%23g)' stroke='%233c7fb1'/%3E%3C/svg%3E");
+}
+
+body.win7 .start-menu-items > .start-menu-item:not(#programsMenuItem):not(.w7-prog):not(:last-child) { display: none; }
+body.win7 .start-menu-item.w7-prog { height: 36px; }
+
+@keyframes w7-notify { 0%, 100% { opacity: 0; } 50% { opacity: 0.85; } }
+body.win7 .w7-notify { position: relative; isolation: isolate; }
+body.win7 .w7-notify::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 3px; pointer-events: none; opacity: 0;
+  background: linear-gradient(to bottom, rgba(255, 236, 190, 0.8) 0%, rgba(255, 196, 100, 0.7) 49%, rgba(255, 160, 40, 0.65) 50%, rgba(255, 206, 115, 0.75) 100%);
+  box-shadow: inset 0 0 0 1px rgba(240, 170, 70, 0.85), 0 0 6px rgba(255, 170, 50, 0.45);
+  animation: w7-notify 2.8s ease-in-out infinite;
+}
+body.win7 .w7-notify:hover::before { animation: none; opacity: 0; }
+@media (prefers-reduced-motion: reduce) { body.win7 .w7-notify::before { animation: none; opacity: 0.5; } }
+
+body.win7 #programs-submenu .submenu-item:has(> img[alt="Games"]) { display: none; }

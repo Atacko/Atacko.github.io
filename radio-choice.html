@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Radio</title>
+    <link rel="stylesheet" href="assets/css/windowsstyle.css">
+    <style>
+        html, body { height: 100%; }
+        body { display: flex; flex-direction: column; margin: 0; }
+        .rc-main { flex: 1; display: flex; align-items: center; gap: 16px; padding: 18px 20px 8px; }
+        .rc-icon { flex: none; width: 32px; height: 32px; border-radius: 50%; background: #000080; color: #fff; font-size: 22px; font-weight: bold; line-height: 32px; text-align: center; }
+        .rc-text { font-size: 12px; line-height: 1.5; }
+        .rc-title { font-size: 13px; font-weight: bold; }
+        .rc-footer { display: flex; justify-content: center; gap: 10px; padding: 10px 12px 16px; }
+        .rc-footer .btn { min-width: 120px; }
+    </style>
+</head>
+<body class="radio-choice">
+    <div class="rc-main">
+        <div class="rc-icon">?</div>
+        <div class="rc-text">
+            <div class="rc-title" id="rcTitle">Where do you want to open the radio?</div>
+            It can open in this window or in a new browser tab.
+        </div>
+    </div>
+    <div class="rc-footer">
+        <button type="button" class="btn" id="rcWindow">In this window</button>
+        <button type="button" class="btn" id="rcTab">In a new tab</button>
+    </div>
+
+    <script>
+        var params = new URLSearchParams(location.search);
+        var url = params.get("url") || "radio/index.html";
+        if (!/^[A-Za-z0-9_\-\/]+\.html$/.test(url)) url = "radio/index.html";
+        var ratio = (params.get("ratio") || "").split(":").map(Number);
+        document.getElementById("rcTitle").textContent = "Where do you want to open " + (params.get("name") || "the radio") + "?";
+
+        var frame = window.frameElement;
+        var win = frame && frame.closest ? frame.closest(".window") : null;
+
+        document.getElementById("rcWindow").addEventListener("click", function () {
+            if (win) {
+                if (ratio.length === 2 && ratio[0] > 0 && ratio[1] > 0 && typeof parent.fitWindowRatio === "function") {
+                    parent.fitWindowRatio(win, ratio[0], ratio[1]);
+                } else {
+                    win.style.minWidth = "";
+                    win.style.minHeight = "";
+                    if (typeof parent.centerWindow === "function") parent.centerWindow(win);
+                }
+            }
+            location.href = url;
+        });
+
+        document.getElementById("rcTab").addEventListener("click", function () {
+            window.open(url, "_blank");
+            var close = win && win.querySelector(".window-close");
+            if (close) close.click();
+        });
+    </script>
+</body>
+</html>

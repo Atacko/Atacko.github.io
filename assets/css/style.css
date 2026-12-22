@@ -393,8 +393,8 @@
   }
   
   .window-titlebar.inactive {
-    background-color: #808080;
-    color: #c0c0c0;
+    background-color: #a0a0a0;
+    color: #e0e0e0;
   }
   
   .window-title {
@@ -731,4 +731,3 @@
   margin-left: auto;
   font-size: 12px;
 }
-  
