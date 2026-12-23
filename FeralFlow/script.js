@@ -277,6 +277,7 @@ class E621Feed {
       this.cursor = 1
       this.posts = []
       this.seenIds.clear()
+      this.recycler?.disconnect()
       this.shown = 0
       document.getElementById("feed").innerHTML =
         '<div class="loading-indicator" id="loadingIndicator"><div class="spinner"></div><p>Loading posts…</p></div>'
@@ -364,6 +365,9 @@ class E621Feed {
       const el = this.createPostElement(post)
       el.style.animationDelay = `${Math.min(i * 0.04, 0.3)}s`
       el.classList.add("post-enter")
+      el.addEventListener("animationend", () => el.classList.remove("post-enter"), { once: true })
+      el.post = post
+      this.recycler.observe(el)
       frag.appendChild(el)
     })
     feed.appendChild(frag)
@@ -460,9 +464,40 @@ class E621Feed {
     return el
   }
 
+  unloadPost(el) {
+    const height = el.getBoundingClientRect().height
+    if (!height || !el.firstElementChild) return
+    el.style.height = `${height}px`
+    el.querySelectorAll("video").forEach((v) => {
+      v.pause()
+      v.replaceChildren()
+      v.removeAttribute("poster")
+      v.load()
+    })
+    el.querySelectorAll("img").forEach((img) => img.removeAttribute("src"))
+    el.replaceChildren()
+  }
+
+  restorePost(el) {
+    if (el.firstElementChild) return
+    el.innerHTML = this.createPostElement(el.post).innerHTML
+    el.style.height = ""
+    el.querySelector('[data-type="like"]').classList.toggle("liked", this.userFavorites.has(String(el.post.id)))
+    if (el.post.retweeted) {
+      const rt = el.querySelector('[data-type="retweet"]')
+      rt.classList.add("retweeted")
+      const span = rt.querySelector("span")
+      span.textContent = this.fmt(Number(span.textContent) + 1)
+    }
+  }
+
   // ─── Infinite Scroll ───────────────────────────────────────────────────────
 
   setupInfiniteScroll() {
+    this.recycler = new IntersectionObserver(
+      (entries) => entries.forEach((e) => (e.isIntersecting ? this.restorePost(e.target) : this.unloadPost(e.target))),
+      { rootMargin: "3000px 0px" }
+    )
     this.observer = new IntersectionObserver(
       (entries) => {
         if (entries.some((e) => e.isIntersecting) && !this.isLoading) {
@@ -538,6 +573,7 @@ class E621Feed {
         break
       case "retweet":
         item.classList.toggle("retweeted")
+        item.closest(".post").post.retweeted = item.classList.contains("retweeted")
         if (span) span.textContent = this.fmt(item.classList.contains("retweeted") ? count + 1 : count - 1)
         break
       case "share":
@@ -561,6 +597,8 @@ class E621Feed {
       item.classList.toggle("liked", liked)
       span.dataset.count = n
       span.textContent = this.fmt(n)
+      const post = item.closest(".post")?.post
+      if (post) post.fav_count = n
     }
 
     show(!isLiked, before + (isLiked ? -1 : 1))
