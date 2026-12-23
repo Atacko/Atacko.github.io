@@ -1,3 +1,8 @@
+const API = "https://e621.net/"
+const PAGE_SIZE = 40
+// Always excluded, whatever the search or blacklist says
+const BLOCKED = new Set([""])
+
 class E621Feed {
   constructor() {
     this.currentPage = 1
@@ -13,6 +18,8 @@ class E621Feed {
     this.apiKey = null
     this.userBlacklist = []
     this.userFavorites = new Set()
+    this.generation = 0
+    this.nextSlot = 0
 
     this.init()
   }
@@ -24,6 +31,7 @@ class E621Feed {
     this.setupInfiniteScroll()
     this.checkSavedAuth()
     this.loadPosts(true)
+    window.addEventListener("online", () => this.failed && this.retry())
   }
 
   // ─── Auth ──────────────────────────────────────────────────────────────────
@@ -39,6 +47,7 @@ class E621Feed {
         this.isAuthenticated = true
         this.loadUserBlacklist()
         this.loadUserFavorites()
+        this.importBlacklist()
       }
     } catch {
       localStorage.removeItem("e621_auth")
@@ -93,24 +102,39 @@ class E621Feed {
       .map((l) => l.trim().toLowerCase())
       .filter((l) => l && !l.startsWith("#"))
     this.saveUserBlacklist()
-    // Hide any currently rendered posts that now match
+    const byId = new Map(this.posts.map((p) => [String(p.id), p]))
     document.querySelectorAll(".post").forEach((el) => {
-      const post = this.posts.find((p) => p.id.toString() === el.dataset.postId)
-      if (post && this.isBlacklisted(post)) el.style.display = "none"
+      const post = byId.get(el.dataset.postId)
+      if (post) el.style.display = this.isBlacklisted(post) ? "none" : ""
     })
   }
 
+  // Each line is one rule: all plain terms match, no "-" term matches,
+  // and at least one "~" term matches (same syntax as e621)
   isBlacklisted(post) {
-    if (!this.userBlacklist.length) return false
-    const tags = [
-      ...(post.tags.general || []),
-      ...(post.tags.species || []),
-      ...(post.tags.character || []),
-      ...(post.tags.artist || []),
-      ...(post.tags.copyright || []),
-      ...(post.tags.meta || []),
-    ].map((t) => t.toLowerCase())
-    return this.userBlacklist.some((bl) => tags.includes(bl))
+    const tags = new Set(Object.values(post.tags).flat())
+    tags.add(`rating:${post.rating}`)
+    const has = (t) => tags.has(t.replace(/^rating:(.).*/, "rating:$1"))
+    return this.userBlacklist.some((line) => {
+      const terms = line.split(/\s+/)
+      const any = terms.filter((t) => t[0] === "~")
+      return (
+        (!any.length || any.some((t) => has(t.slice(1)))) &&
+        terms.every((t) => t[0] === "~" || (t[0] === "-" ? !has(t.slice(1)) : has(t)))
+      )
+    })
+  }
+
+  // First login on this device: bring over the account's blacklist
+  async importBlacklist() {
+    const name = this.username
+    if (localStorage.getItem(`e621_blacklist_${name}`)) return
+    try {
+      const user = await this.api(`users/${encodeURIComponent(name)}.json`)
+      if (this.username === name && typeof user.blacklisted_tags === "string") {
+        this.updateBlacklist(user.blacklisted_tags)
+      }
+    } catch {}
   }
 
   // ─── Favorites ─────────────────────────────────────────────────────────────
@@ -147,190 +171,192 @@ class E621Feed {
   async addToFavorites(postId) {
     if (!this.isAuthenticated) return false
     try {
-      const body = new URLSearchParams({ post_id: postId })
-      const res = await fetch("https://e621.net/favorites.json", {
-        method: "POST",
-        headers: {
-          "User-Agent": `E621Feed/2.0 (by ${this.username} on e621)`,
-          Authorization: "Basic " + btoa(`${this.username}:${this.apiKey}`),
-          "Content-Type": "application/x-www-form-urlencoded",
-        },
-        body,
-      })
-      if (res.status === 401) { this.logout(); return false }
-      return true // 200 or 422 (already fav'd) both count as success
-    } catch {
-      return false
+      await this.api("favorites.json", { method: "POST", body: new URLSearchParams({ post_id: postId }) })
+      return true
+    } catch (err) {
+      return err.status === 422 // already a favorite
     }
   }
 
   async removeFromFavorites(postId) {
     if (!this.isAuthenticated) return false
     try {
-      const res = await fetch(`https://e621.net/favorites/${postId}.json`, {
-        method: "DELETE",
-        headers: {
-          "User-Agent": `E621Feed/2.0 (by ${this.username} on e621)`,
-          Authorization: "Basic " + btoa(`${this.username}:${this.apiKey}`),
-        },
-      })
-      if (res.status === 401) { this.logout(); return false }
+      await this.api(`favorites/${postId}.json`, { method: "DELETE" })
       return true
     } catch {
       return false
     }
   }
 
-  // ─── API Fetch ─────────────────────────────────────────────────────────────
-  // cancelSearch() must be called before every new feed fetch so in-flight
-  // requests are dropped immediately, never resolving into the wrong state.
+  // ─── API ───────────────────────────────────────────────────────────────────
+  // Every request goes straight to e621: spaced out to respect its rate limit,
+  // timed out, and retried with growing delays.
 
-  cancelSearch() {
-    this._searchCtrl?.abort()
-    this._searchCtrl = new AbortController()
-    return this._searchCtrl.signal
-  }
+  async api(path, { params = {}, method = "GET", body, signal, auth, tries = 5 } = {}) {
+    const url = API + path + "?" + new URLSearchParams({ ...params, _client: "E621Feed/3.0" })
+    const creds = auth || (this.isAuthenticated ? `${this.username}:${this.apiKey}` : null)
+    const headers = creds ? { Authorization: "Basic " + btoa(creds) } : {}
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
-  async fetchE621Posts(tags, page) {
-    // Grab a fresh signal — cancels any previous in-flight feed request
-    const signal = this.cancelSearch()
+    for (let attempt = 1; ; attempt++) {
+      const now = Date.now()
+      const slot = Math.max(now, this.nextSlot)
+      this.nextSlot = slot + 550
+      await sleep(slot - now)
+      signal?.throwIfAborted()
 
-    const params = new URLSearchParams({ tags: tags || "female", limit: 20, page })
-    const targetUrl = `https://e621.net/posts.json?${params}`
-
-    // Try each proxy in order; move to the next on failure.
-    // allorigins wraps the response in { contents: "..." }, codetabs returns raw JSON.
-    const proxies = [
-      {
-        url: `https://api.allorigins.win/get?url=${encodeURIComponent(targetUrl)}`,
-        parse: async (res) => {
-          const w = await res.json()
-          return JSON.parse(w.contents)
-        },
-      },
-      {
-        url: `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl)}`,
-        parse: async (res) => res.json(),
-      },
-    ]
-
-    for (const proxy of proxies) {
-      // Skip if this search was already superseded
-      if (signal.aborted) return []
-
+      const ctrl = new AbortController()
+      const abort = () => ctrl.abort()
+      signal?.addEventListener("abort", abort)
+      const timer = setTimeout(abort, 15000)
+      let error
       try {
-        const timeoutCtrl = new AbortController()
-        const tid = setTimeout(() => timeoutCtrl.abort(), 12000)
-
-        // Merge proxy abort + search-cancel signal
-        const combo = AbortSignal.any
-          ? AbortSignal.any([signal, timeoutCtrl.signal])
-          : timeoutCtrl.signal   // fallback for older browsers
-
-        const res = await fetch(proxy.url, { signal: combo })
-        clearTimeout(tid)
-
-        if (!res.ok) continue
-
-        const json = await proxy.parse(res)
-        if (!json?.posts) continue
-
-        return this.normalizePosts(json.posts)
+        const res = await fetch(url, { method, headers, body, signal: ctrl.signal })
+        if (res.ok) return res.status === 204 ? {} : await res.json()
+        error = new Error(`e621 answered with error ${res.status}.`)
+        error.status = res.status
+        const data = await res.json().catch(() => null)
+        if (data?.message) error.message = `e621: ${data.message}`
       } catch (err) {
-        if (err.name === 'AbortError' && signal.aborted) return []
-        // proxy failed — try next
+        error = new Error("Could not reach e621. Check your connection.")
+      } finally {
+        clearTimeout(timer)
+        signal?.removeEventListener("abort", abort)
       }
+
+      signal?.throwIfAborted()
+      if (error.status === 401 && !auth && creds) this.logout()
+      const temporary = !error.status || error.status === 429 || error.status >= 500
+      if (!temporary || attempt >= tries) throw error
+      await sleep(500 * 2 ** attempt)
     }
-
-    throw new Error("All proxies failed. Please check your connection and try again.")
   }
 
-  // Simple timed fetch for non-feed requests (auth checks etc.)
-  timedFetch(url, opts = {}, ms = 10000) {
-    const ctrl = new AbortController()
-    const id = setTimeout(() => ctrl.abort(), ms)
-    return fetch(url, { ...opts, signal: ctrl.signal }).finally(() => clearTimeout(id))
-  }
+  // Accepts e621's current format and the older one
+  normalizePosts(data) {
+    const raw = Array.isArray(data) ? data : data?.posts
+    if (!Array.isArray(raw)) throw new Error("e621 sent an unexpected response.")
 
-  normalizePosts(raw) {
-    return raw
-      .filter((p) => p.file?.url) // drop deleted/unavailable posts
-      .map((p) => ({
+    return raw.map((p) => {
+      const f = p.files
+      const url = f ? f.original?.url : p.file?.url
+      const ext = (f ? f.meta?.ext : p.file?.ext) || "jpg"
+      const tags = { general: [], species: [], character: [], artist: [], ...p.tags }
+      const stats = p.stats || p
+      const v = f?.video
+      return {
         id: p.id,
-        file: { url: p.file.url, ext: p.file.ext || "jpg" },
-        preview: { url: p.preview?.url },
-        tags: {
-          general: p.tags?.general || [],
-          species: p.tags?.species || [],
-          character: p.tags?.character || [],
-          artist: p.tags?.artist || [],
-          copyright: p.tags?.copyright || [],
-          meta: p.tags?.meta || [],
-        },
-        score: { up: p.score?.up || 0, down: p.score?.down || 0, total: p.score?.total || 0 },
-        fav_count: p.fav_count || 0,
-        comment_count: p.comment_count || 0,
+        file: { url, ext },
+        sample: (f ? f.sample?.webp || f.sample?.jpg : p.sample?.url) || url,
+        poster: f ? f.sample?.jpg || f.preview?.jpg : p.sample?.url,
+        width: f ? f.original?.width : p.file?.width,
+        height: f ? f.original?.height : p.file?.height,
+        videos: [...new Set([v?.samples?.["720p"]?.url, v?.variants?.mp4?.url, v?.samples?.["480p"]?.url, url].filter(Boolean))],
+        tags,
+        score: { up: stats.score?.up || 0, down: stats.score?.down || 0, total: stats.score?.total || 0 },
+        fav_count: stats.fav_count || 0,
+        favorited: stats.is_favorited,
+        comment_count: stats.comment_count || 0,
         created_at: p.created_at,
         rating: p.rating || "s",
         description: p.description || "",
         uploader_name: p.uploader_name || "Anonymous",
-      }))
+      }
+    })
   }
 
   // ─── Loading / Rendering ───────────────────────────────────────────────────
 
   async loadPosts(reset = false) {
     if (reset) {
-      // Cancel any in-flight request immediately, don't wait for isLoading
-      this.cancelSearch()
+      this.searchCtrl?.abort()
+      this.searchCtrl = new AbortController()
+      this.generation++
       this.isLoading = false
-    }
-    if (this.isLoading) return
-    this.isLoading = true
-
-    if (reset) {
-      this.currentPage = 1
+      this.failed = false
+      this.cursor = 1
       this.posts = []
       this.seenIds.clear()
+      this.shown = 0
       document.getElementById("feed").innerHTML =
         '<div class="loading-indicator" id="loadingIndicator"><div class="spinner"></div><p>Loading posts…</p></div>'
-    } else {
-      this.showLoadingMore()
+      window.scrollTo(0, 0)
     }
+    if (!reset && (this.isLoading || this.failed || this.done)) return
+    this.isLoading = true
+    this.done = false
+    if (!reset) this.showLoadingMore()
+
+    const generation = this.generation
+    const tags = this.currentTags
+    const signal = this.searchCtrl.signal
+    let more = false
 
     try {
-      const fresh = await this.fetchE621Posts(this.currentTags, this.currentPage)
+      const data = await this.api("posts.json", {
+        params: { tags: `${tags} -young`, limit: PAGE_SIZE, page: this.cursor, mode: "extended" },
+        signal,
+      })
+      if (generation !== this.generation) return
+      const batch = this.normalizePosts(data)
 
-      // Deduplicate — prevents duplicate cards on repeat pages
-      const newPosts = fresh.filter((p) => {
-        if (this.seenIds.has(p.id)) return false
+      // Id cursors never skip or repeat; sorted searches need page numbers
+      const sorted = /(^|\s)order:/i.test(tags)
+      if (batch.length) this.cursor = sorted ? (Number(this.cursor) || 1) + 1 : `b${Math.min(...batch.map((p) => p.id))}`
+
+      const fresh = batch.filter((p) => {
+        if (this.seenIds.has(p.id) || !p.file.url) return false
+        if (Object.values(p.tags).flat().some((t) => BLOCKED.has(t))) return false
         this.seenIds.add(p.id)
         return true
       })
-
-      // Filter blacklist
-      const visible = newPosts.filter((p) => !this.isBlacklisted(p))
-
-      this.posts.push(...newPosts)
+      if (this.isAuthenticated) {
+        fresh.forEach((p) => {
+          if (p.favorited === true) this.userFavorites.add(String(p.id))
+          if (p.favorited === false) this.userFavorites.delete(String(p.id))
+        })
+      }
+      const visible = fresh.filter((p) => !this.isBlacklisted(p))
+      this.posts.push(...fresh)
+      this.shown += visible.length
       this.appendPosts(visible, reset)
+      more = batch.length > 0
 
-      if (fresh.length === 0) {
-        this.currentPage = 1
-        this.seenIds.clear()
-      } else {
-        this.currentPage++
+      // End of results: start over, as before. Stop if nothing was ever visible.
+      if (!batch.length) {
+        if (this.shown) {
+          this.cursor = 1
+          this.seenIds.clear()
+          more = true
+        } else {
+          this.done = true
+          this.showStatus("No posts found.")
+        }
       }
     } catch (err) {
-      if (err.name !== 'AbortError') this.showError(err.message)
-    } finally {
-      this.isLoading = false
-      this.hideLoadingMore()
+      if (generation !== this.generation) return
+      if (err.status === 401) return this.loadPosts(true)
+      this.failed = true
+      this.showError(err.message)
     }
+
+    this.isLoading = false
+    this.hideLoadingMore()
+    // Keep filling if the bottom is still close (short or fully filtered page)
+    const trigger = document.getElementById("loadMoreTrigger")
+    if (more && this.currentView === "feed" && trigger?.getBoundingClientRect().top < innerHeight + 1500) {
+      this.loadPosts(false)
+    }
+  }
+
+  retry() {
+    this.failed = false
+    document.querySelector(".error-message")?.remove()
+    this.loadPosts(!this.posts.length)
   }
 
   appendPosts(posts, isReset) {
     const feed = document.getElementById("feed")
-
     if (isReset) feed.innerHTML = ""
 
     const frag = document.createDocumentFragment()
@@ -370,21 +396,16 @@ class E621Feed {
     const rating = { s: "Safe", q: "Questionable", e: "Explicit" }[post.rating] || "Safe"
     const isVideo = post.file.ext === "webm" || post.file.ext === "mp4"
 
+    const size = post.width ? `width="${post.width}" height="${post.height}"` : ""
     const media = isVideo
-      ? `<video src="${post.file.url}" class="post-image" controls loop muted preload="metadata" playsinline></video>`
-      : `<img
-           src="${post.file.url}"
-           alt="Post #${post.id}"
-           class="post-image"
-           loading="lazy"
-           decoding="async"
-         >`
+      ? `<video class="post-image" ${size} controls loop muted preload="${post.poster ? "none" : "metadata"}" poster="${post.poster || ""}" playsinline>${post.videos.map((u) => `<source src="${u}">`).join("")}</video>`
+      : `<img src="${post.sample}" data-full="${post.file.url}" alt="Post #${post.id}" class="post-image" ${size} loading="lazy" decoding="async">`
 
     const postText = post.description?.trim() || `Post #${post.id}`
     const tagLinks = tags
       .map(
         (t) =>
-          `<a href="#" class="tag" data-tag="${t}">#${t.replace(/_/g, " ")}</a>`
+          `<a href="#" class="tag" data-tag="${this.esc(t)}">#${this.esc(t.replace(/_/g, " "))}</a>`
       )
       .join("")
 
@@ -405,7 +426,7 @@ class E621Feed {
       </div>
 
       <div class="post-content">
-        <div class="post-text">${this.esc(postText).slice(0, 280)}</div>
+        <div class="post-text">${this.esc(postText.slice(0, 280))}</div>
         <div class="post-tags">${tagLinks}</div>
         <div class="post-media">
           ${media}
@@ -424,7 +445,7 @@ class E621Feed {
         </div>
         <div class="engagement-item" data-type="like" data-post-id="${post.id}">
           <svg class="engagement-icon" viewBox="0 0 24 24"><path d="M12 21.638h-.014C9.403 21.59 1.95 14.856 1.95 8.478c0-3.064 2.525-5.754 5.403-5.754 2.29 0 3.83 1.58 4.646 2.73.814-1.148 2.354-2.73 4.645-2.73 2.88 0 5.404 2.69 5.404 5.755 0 6.376-7.454 13.11-10.037 13.157H12zM7.354 4.225c-2.08 0-3.903 1.988-3.903 4.255 0 5.74 7.034 11.596 8.55 11.658 1.518-.062 8.55-5.917 8.55-11.658 0-2.267-1.823-4.255-3.903-4.255-2.528 0-3.94 2.936-3.952 2.965-.23.562-1.156.562-1.387 0-.014-.03-1.425-2.965-3.955-2.965z"/></svg>
-          <span>${post.fav_count}</span>
+          <span data-count="${post.fav_count}">${post.fav_count}</span>
         </div>
         <div class="engagement-item" data-type="views">
           <svg class="engagement-icon" viewBox="0 0 24 24"><path d="M8.75 21V3h2v18h-2zM18 21V8.5h2V21h-2zM4 21l.004-10H6v10H4zm9.248 0v-7h2v7h-2z"/></svg>
@@ -444,11 +465,11 @@ class E621Feed {
   setupInfiniteScroll() {
     this.observer = new IntersectionObserver(
       (entries) => {
-        if (entries[0].isIntersecting && !this.isLoading) {
+        if (entries.some((e) => e.isIntersecting) && !this.isLoading) {
           this.loadPosts(false)
         }
       },
-      { rootMargin: "200px" }
+      { rootMargin: "1500px" }
     )
   }
 
@@ -472,6 +493,17 @@ class E621Feed {
     document.querySelectorAll(".nav-btn").forEach((b) =>
       b.addEventListener("click", (e) => this.handleNavigation(e))
     )
+
+    // A failed image falls back to the original file, then retries once
+    document.getElementById("feed").addEventListener("error", (e) => {
+      const img = e.target
+      if (img.tagName !== "IMG" || img.dataset.retried) return
+      if (img.src !== img.dataset.full) img.src = img.dataset.full
+      else {
+        img.dataset.retried = "1"
+        setTimeout(() => (img.src = img.dataset.full), 2000)
+      }
+    }, true)
 
     // Single delegated listener for the whole feed
     document.getElementById("feed").addEventListener("click", (e) => {
@@ -520,23 +552,24 @@ class E621Feed {
       return
     }
 
+    if (item.dataset.busy) return
+    item.dataset.busy = "1"
     const postId = item.dataset.postId
     const isLiked = item.classList.contains("liked")
-
-    item.classList.toggle("liked")
-    if (span) span.textContent = this.fmt(isLiked ? count - 1 : count + 1)
-
-    const ok = isLiked ? await this.removeFromFavorites(postId) : await this.addToFavorites(postId)
-
-    if (!ok) {
-      item.classList.toggle("liked")
-      if (span) span.textContent = this.fmt(count)
-      return
+    const before = Number(span.dataset.count)
+    const show = (liked, n) => {
+      item.classList.toggle("liked", liked)
+      span.dataset.count = n
+      span.textContent = this.fmt(n)
     }
 
-    if (isLiked) {
-      this.userFavorites.delete(postId)
-    } else {
+    show(!isLiked, before + (isLiked ? -1 : 1))
+    const ok = isLiked ? await this.removeFromFavorites(postId) : await this.addToFavorites(postId)
+    delete item.dataset.busy
+    if (!ok) return show(isLiked, before)
+
+    if (isLiked) this.userFavorites.delete(postId)
+    else {
       this.userFavorites.add(postId)
       this.heartBurst(item)
     }
@@ -547,7 +580,7 @@ class E621Feed {
     const postId = item.dataset.postId
     const url = `https://e621.net/posts/${postId}`
     if (navigator.share) {
-      navigator.share({ title: "e621 Post", url })
+      navigator.share({ title: "e621 Post", url }).catch(() => {})
     } else {
       navigator.clipboard?.writeText(url).then(() => {
         item.style.color = "var(--accent-green)"
@@ -685,19 +718,14 @@ class E621Feed {
 
   async authenticateUser(username, apiKey) {
     try {
-      const res = await this.timedFetch(`https://e621.net/users/${username}.json`, {
-        headers: {
-          "User-Agent": `E621Feed/2.0 (by ${username} on e621)`,
-          Authorization: "Basic " + btoa(`${username}:${apiKey}`),
-        },
-      }, 8000)
-      if (res.status === 401) return false
-      this.saveAuth(username, apiKey)
-      return true
+      await this.api(`users/${encodeURIComponent(username)}.json`, { auth: `${username}:${apiKey}`, tries: 3 })
     } catch {
-      this.saveAuth(username, apiKey)
-      return true
+      return false
     }
+    this.saveAuth(username, apiKey)
+    this.importBlacklist()
+    this.loadPosts(true)
+    return true
   }
 
   showProfile() {
@@ -768,13 +796,19 @@ class E621Feed {
     document.getElementById("loadingMore")?.remove()
   }
 
+  showStatus(message) {
+    document.getElementById("feed").innerHTML = `<div class="loading-indicator"><p>${this.esc(message)}</p></div>`
+  }
+
+  // Added below the posts already on screen, so nothing is lost
   showError(message) {
-    document.getElementById("feed").innerHTML = `
-      <div class="error-message">
-        <p>⚠️ ${this.esc(message)}</p>
-        <button class="retry-btn" onclick="location.reload()">Retry</button>
-      </div>
-    `
+    const feed = document.getElementById("feed")
+    document.getElementById("loadingIndicator")?.remove()
+    const box = document.createElement("div")
+    box.className = "error-message"
+    box.innerHTML = `<p>⚠️ ${this.esc(message)}</p><button class="retry-btn">Retry</button>`
+    box.querySelector("button").addEventListener("click", () => this.retry())
+    feed.appendChild(box)
   }
 
   // ─── Helpers ───────────────────────────────────────────────────────────────
