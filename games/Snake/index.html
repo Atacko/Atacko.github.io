@@ -1,19 +1,22 @@
 <!DOCTYPE html>
 <html lang="en">
-
-  <head>
-    <meta charset="UTF-8">
-    <title>serpenzio</title>
-    <link rel="stylesheet" href="./style.css">
-
-  </head>
-    
-  <body>
-  <div id="root">
-</div>
-    <script src='https://cdnjs.cloudflare.com/ajax/libs/react/16.4.2/umd/react.production.min.js'></script>
-<script src='https://cdnjs.cloudflare.com/ajax/libs/react-dom/16.4.2/umd/react-dom.production.min.js'></script><script  src="./script.js"></script>
-
-  </body>
-  
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>serpenzio</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <main>
+    <canvas id="lcd" aria-label="Snake"></canvas>
+  </main>
+  <footer class="keys">
+    <span><kbd>Arrows</kbd> <kbd>WASD</kbd> steer</span>
+    <span><kbd>Enter</kbd> play</span>
+    <span><kbd>P</kbd> pause</span>
+    <span><kbd>Esc</kbd> menu</span>
+    <span><kbd>M</kbd> sound</span>
+  </footer>
+  <script src="./script.js"></script>
+</body>
 </html>

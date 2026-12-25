@@ -1,309 +1,308 @@
-function _defineProperty(obj, key, value) {if (key in obj) {Object.defineProperty(obj, key, { value: value, enumerable: true, configurable: true, writable: true });} else {obj[key] = value;}return obj;}
+(() => {
+  const W = 164, H = 94;
+  const COLS = 40, ROWS = 20, CELL = 4;
+  const OX = 2, OY = 11;
+  const INK = "#1c2608", PAPER = "#a7c23f", GHOST = "#9fb93b";
 
-const BASE_WIDTH = 400;
-const BASE_HEIGHT = 330;
-const GRID_STEP = 10;
-const SCORE_HEIGHT = 30;
+  const FONT = {
+    0:"75557",1:"26227",2:"71747",3:"71717",4:"55711",5:"74717",6:"74757",7:"71122",8:"75757",9:"75717",
+    A:"25755",B:"65656",C:"34443",D:"65556",E:"74647",F:"74644",G:"34553",H:"55755",I:"72227",J:"11152",
+    K:"55655",L:"44447",O:"25552",P:"65644",Q:"25563",R:"65655",S:"34216",T:"72222",
+    U:"55557",V:"55552",X:"55255",Y:"55222",Z:"71247",
+    "<":"12421",">":"42124","!":"22202"," ":"00000"
+  };
 
-let currentScaleFactor = 1;
+  Object.assign(FONT, { M:[17,27,21,17,17], N:[17,25,21,19,17], W:[17,17,21,27,17] });
+  const DIRS = { up:[0,-1], down:[0,1], left:[-1,0], right:[1,0] };
+  const KEYS = {
+    ArrowUp:"up", KeyW:"up", ArrowDown:"down", KeyS:"down",
+    ArrowLeft:"left", KeyA:"left", ArrowRight:"right", KeyD:"right"
+  };
 
-const start = {
-  active: true,
-  speed: 120,
-  direction: "right",
-  snake: [[50, 70], [60, 70], [70, 70], [80, 70]], 
-  food: [200, 70],
-  score: 0,
-  high_score: parseInt(localStorage.getItem("high_score"), 10) || 0 };
+  const canvas = document.getElementById("lcd");
+  const ctx = canvas.getContext("2d");
+  const px = 10;
 
-const ASPECT_RATIO = BASE_WIDTH / BASE_HEIGHT;
-const PADDING = 20;
-
-function handleResize() {
-  const root = document.getElementById("root");
-  if (!root) return;
-
-  const availableWidth = window.innerWidth - (2 * PADDING);
-  const availableHeight = window.innerHeight - (2 * PADDING);
-
-  let newWidth, newHeight;
-
-  const availableRatio = availableWidth / availableHeight;
-
-  if (availableRatio > ASPECT_RATIO) {
-    newHeight = availableHeight;
-    newWidth = newHeight * ASPECT_RATIO;
-  } else {
-    newWidth = availableWidth;
-    newHeight = newWidth / ASPECT_RATIO;
+  function load(key, fallback) {
+    try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
+  }
+  function save(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
   }
 
-  root.style.width = `${newWidth}px`;
-  root.style.height = `${newHeight}px`;
+  let level = load("snake_level", 5);
+  let walls = load("snake_walls", true);
+  let sound = load("snake_sound", true);
+  let state = "menu";
+  let snake, dir, queue, food, bonus, score, eaten, timer, record, audio;
+  let blink = true;
 
-  currentScaleFactor = newWidth / BASE_WIDTH;
-  
-  if (window.appInstance && currentScaleFactor !== 1) {
-      window.appInstance.forceUpdate();
+  const recordKey = () => `snake_top_${level}_${walls ? "walls" : "wrap"}`;
+  const delay = () => 230 - level * 20;
+
+  function beep(freq, ms) {
+    if (!sound) return;
+    audio ||= new AudioContext();
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.type = "square";
+    o.frequency.value = freq;
+    g.gain.value = 0.04;
+    o.connect(g).connect(audio.destination);
+    o.start();
+    o.stop(audio.currentTime + ms / 1000);
   }
-}
 
-window.addEventListener('resize', handleResize);
+  const onBonus = (x, y) => bonus &&
+    x >= bonus.x && x <= bonus.x + 1 && y >= bonus.y && y <= bonus.y + 1;
 
-class App extends React.Component {
-  constructor(props) {
-    super(props);_defineProperty(this, "startStop",
-
-    manual => {
-      let active = this.state.active;
-      
-      if (manual) {
-        this.setState({ active: !active });
+  function freeCell(size = 1) {
+    const taken = new Set(snake.map(s => `${s.x},${s.y}`));
+    if (food) taken.add(`${food.x},${food.y}`);
+    const free = [];
+    for (let y = 0; y <= ROWS - size; y++)
+      for (let x = 0; x <= COLS - size; x++) {
+        let ok = true;
+        for (let j = 0; j < size; j++)
+          for (let i = 0; i < size; i++)
+            if (taken.has(`${x + i},${y + j}`) || onBonus(x + i, y + j)) ok = false;
+        if (ok) free.push({ x, y });
       }
-    
-      if (!active) {
-        this.interval = setInterval(() => this.updateSnake(), this.state.speed);
-      }
-      else {
-        clearInterval(this.interval);
-      
-        const currentScore = this.state.score;
-        let currentHighScore = parseInt(localStorage.getItem("high_score"), 10) || 0; 
+    return free[Math.floor(Math.random() * free.length)] || null;
+  }
 
-        if (currentScore > currentHighScore) {
-            currentHighScore = currentScore;
-            localStorage.setItem("high_score", currentHighScore);
-        }
+  function newGame() {
+    clearTimeout(timer);
+    snake = [3, 4, 5, 6, 7].map(x => ({ x, y: 10 }));
+    dir = "right";
+    queue = [];
+    food = bonus = null;
+    food = freeCell();
+    score = eaten = 0;
+    record = load(recordKey(), 0);
+    state = "play";
+    beep(660, 80);
+    schedule();
+    draw();
+  }
 
-        this.setState({
-          active: false,
-          speed: 120,
-          direction: "right",
-          snake: [[50, 70], [60, 70], [70, 70], [80, 70]], 
-          food: [200, 70],
-          score: 0,
-          high_score: currentHighScore
-        });
-      }
-    });_defineProperty(this, "handleKeys",
+  function schedule() {
+    clearTimeout(timer);
+    timer = setTimeout(step, delay());
+  }
 
-    event => {
-      let currentD = this.state.direction;
-      console.log(currentD);
-      let active = this.state.active;
-      if (event.keyCode === 13) {
-        this.startStop(true);
-      }
-      if (event.keyCode === 65 && currentD != "right") {
-        this.setState({ direction: "left" });
-        this.swapClass();
-      }
-      if (event.keyCode === 68 && currentD != "left") {
-        this.setState({ direction: "right" });
-        this.swapClass();
-      }
-      if (event.keyCode === 87 && currentD != "down") {
-        this.setState({ direction: "up" });
-        this.swapClass();
-      }
-      if (event.keyCode === 83 && currentD != "up") {
-        this.setState({ direction: "down" });
-        this.swapClass();
-      }
-    });_defineProperty(this, "speedUp",
+  function step() {
+    dir = queue.shift() || dir;
+    const head = snake[snake.length - 1];
+    let x = head.x + DIRS[dir][0], y = head.y + DIRS[dir][1];
+    if (!walls) { x = (x + COLS) % COLS; y = (y + ROWS) % ROWS; }
+    else if (x < 0 || y < 0 || x >= COLS || y >= ROWS) return die();
 
-    () => {
-      let speed = this.state.speed;
-      if (speed > 50) {
-        speed = speed - 2;
+    const ate = food && x === food.x && y === food.y;
+    if (snake.slice(ate ? 0 : 1).some(s => s.x === x && s.y === y)) return die();
+
+    snake.push({ x, y, full: ate });
+    if (!ate) snake.shift();
+
+    if (onBonus(x, y)) {
+      score += level * 3 + bonus.time;
+      bonus = null;
+      beep(1320, 120);
+    } else if (bonus && --bonus.time <= 0) bonus = null;
+
+    if (ate) {
+      score += level;
+      eaten++;
+      food = null;
+      food = freeCell();
+      beep(880, 50);
+      if (eaten % 5 === 0 && !bonus) {
+        const spot = freeCell(2);
+        if (spot) bonus = { ...spot, time: 30 };
       }
-      clearInterval(this.interval);
-      this.interval = setInterval(() => this.updateSnake(), speed);
-      this.setState({ speed: speed });
-    });_defineProperty(this, "swapClass",
+      if (!food) return die();
+    }
+    schedule();
+    draw();
+  }
 
+  function die() {
+    clearTimeout(timer);
+    state = "dying";
+    beep(140, 400);
+    const isRecord = score > record;
+    if (isRecord) save(recordKey(), record = score);
+    let flashes = 0;
+    (function flash() {
+      blink = flashes % 2 === 1;
+      if (flashes++ < 7) { draw(); timer = setTimeout(flash, 180); }
+      else { blink = true; state = "over"; snake.isRecord = isRecord; draw(); }
+    })();
+  }
 
-    () => {
-      var root = document.getElementById("root");
-      root.className = "";
-      root.className = this.state.direction;
-    });this.state = start;}updateSnake() {
-      var direction = this.state.direction;
-      var currentSnake = this.state.snake;
-      var snakeHead = currentSnake[currentSnake.length - 1];
-      var newHead = [];
-      var target = this.state.food;
+  function dot(x, y, color = INK) {
+    ctx.fillStyle = color;
+    ctx.fillRect(x * px, y * px, px - 1, px - 1);
+  }
+  function rect(x, y, w, h, color) {
+    for (let j = 0; j < h; j++)
+      for (let i = 0; i < w; i++) dot(x + i, y + j, color);
+  }
+  const glyph = ch => FONT[ch] || FONT[" "];
+  const widthOf = ch => Array.isArray(glyph(ch)) ? 5 : 3;
+  const textWidth = str => [...str].reduce((sum, ch) => sum + widthOf(ch) + 1, -1);
 
-      switch (direction) {
-          case "up":
-              newHead = [snakeHead[0], snakeHead[1] - GRID_STEP];
-              break;
-          case "right":
-              newHead = [snakeHead[0] + GRID_STEP, snakeHead[1]];
-              break;
-          case "down":
-              newHead = [snakeHead[0], snakeHead[1] + GRID_STEP];
-              break;
-          case "left":
-              newHead = [snakeHead[0] - GRID_STEP, snakeHead[1]];
-              break;
-          default:
-              newHead = [snakeHead[0], snakeHead[1]];
-      }
-      
-      currentSnake.push(newHead);
-
-      currentSnake.forEach((val, i, array) => {
-          if (i != array.length - 1) {
-              if (val.toString() == newHead.toString()) {
-                  this.startStop(true);
-              }
-          }
+  function text(str, x, y, scale = 1) {
+    for (const ch of str) {
+      const w = widthOf(ch);
+      [...glyph(ch)].forEach((row, j) => {
+        for (let i = 0; i < w; i++)
+          if (row & (1 << (w - 1 - i))) rect(x + i * scale, y + j * scale, scale, scale);
       });
-
-      const MAX_X = BASE_WIDTH - GRID_STEP;
-      const MIN_X = 0;
-      const MAX_Y = BASE_HEIGHT - GRID_STEP;
-      const MIN_Y = SCORE_HEIGHT;
-
-      if (newHead[0] > MAX_X || newHead[0] < MIN_X || newHead[1] > MAX_Y || newHead[1] < MIN_Y) {
-          
-          let teleHead = currentSnake[currentSnake.length - 1];
-          
-          const WRAP_X = BASE_WIDTH;
-          const WRAP_Y = BASE_HEIGHT - SCORE_HEIGHT;
-
-          if (newHead[0] > MAX_X) {
-              teleHead[0] = teleHead[0] - WRAP_X;
-              currentSnake.shift();
-          }
-          if (newHead[0] < MIN_X) {
-              teleHead[0] = teleHead[0] + WRAP_X;
-              currentSnake.shift();
-          }
-          if (newHead[1] > MAX_Y) {
-              teleHead[1] = teleHead[1] - WRAP_Y;
-              currentSnake.shift();
-          }
-          if (newHead[1] < MIN_Y) {
-              teleHead[1] = teleHead[1] + WRAP_Y;
-              currentSnake.shift();
-          }
-      } else {
-          if (newHead[0] == target[0] && newHead[1] == target[1]) {
-              
-              const FOOD_SPAWN_MAX_X = BASE_WIDTH - (2 * GRID_STEP);
-              const FOOD_SPAWN_MIN_X = GRID_STEP;
-              const FOOD_SPAWN_MAX_Y = BASE_HEIGHT - (2 * GRID_STEP);
-              const FOOD_SPAWN_MIN_Y = SCORE_HEIGHT + GRID_STEP;
-              
-              let posX = Math.floor(Math.random() * (FOOD_SPAWN_MAX_X - FOOD_SPAWN_MIN_X + GRID_STEP)) + FOOD_SPAWN_MIN_X;
-              let posY = Math.floor(Math.random() * (FOOD_SPAWN_MAX_Y - FOOD_SPAWN_MIN_Y + GRID_STEP)) + FOOD_SPAWN_MIN_Y;
-
-              posX = Math.ceil(posX / GRID_STEP) * GRID_STEP;
-              posY = Math.ceil(posY / GRID_STEP) * GRID_STEP;
-
-              this.setState(prevState => ({ snake: currentSnake, food: [posX, posY], score: prevState.score + 1 }));
-          } else {
-              currentSnake.shift();
-              if (this.state.active) {
-                  this.setState({ snake: currentSnake });
-              }
-          }
-      }
-
-    }componentDidMount() {
-      handleResize();
-      this.swapClass();document.addEventListener("keydown", this.handleKeys, false);if (this.state.active) {this.startStop(false);}}componentDidUpdate(prevProps, prevState) {
-    let score = this.state.score;if (score % 3 == 0 && score > 0 && score != prevState.score) {this.speedUp();}document.addEventListener("keydown", this.handleKeys, false);}componentWillUnmount() {clearInterval(this.interval);
-      window.removeEventListener('resize', handleResize);
-    }render() {var theSnake = this.state.snake;var food = this.state.food;return React.createElement(React.Fragment, null, React.createElement(Menu, { active: this.state.active }),
-    React.createElement(Score, { score: this.state.score, high_score: this.state.high_score }),
-    theSnake.map((val, i) =>
-    React.createElement(Part, {
-      transition: this.state.speed,
-      direction: this.state.direction,
-      top: val[1],
-      left: val[0] })),
-
-
-    React.createElement(Food, { top: food[1], left: food[0] }));
-
-
-  }}
-
-
-class Score extends React.Component {
-  constructor(props) {
-    super(props);
+      x += (w + 1) * scale;
+    }
   }
-  render() {
-    let snake = this.props.snake;
-    return(
-      React.createElement("div", { className: "score" },
-      React.createElement("span", null, "Score: ",
-      React.createElement("strong", null, this.props.score)),
+  const center = (str, y, scale = 1) =>
+    text(str, Math.floor((W - textWidth(str) * scale) / 2), y, scale);
 
-      React.createElement("span", null, "High Score: ",
-      React.createElement("strong", null, this.props.high_score))));
-
-  }}
-
-class Part extends React.Component {
-  constructor(props) {
-    super(props);
-    this.state = {};
+  function sprite(rows, x, y) {
+    rows.forEach((row, j) => [...row].forEach((c, i) => c === "#" && dot(x + i, y + j)));
   }
 
-  render() {
-    var classes = "part " + this.props.direction;
-    const scaledSize = 4 * currentScaleFactor; 
-    return(
-      React.createElement("article", {
-        style: {
-          transition: this.props.transition + 50 + "ms",
-          top: (this.props.top * currentScaleFactor) + "px",
-          left: (this.props.left * currentScaleFactor) + "px",
-          width: scaledSize + "px",
-          height: scaledSize + "px",
-          borderRadius: (scaledSize / 2) + "px" 
-        },
-        className: classes }));
-  }}
-
-class Food extends React.Component {
-  constructor(props) {
-    super(props);
+  function drawSnake() {
+    snake.forEach((s, i) => {
+      const x = OX + s.x * CELL, y = OY + s.y * CELL;
+      if (s.full) rect(x, y, 4, 4);
+      else rect(x, y, 3, 3);
+      const prev = snake[i - 1];
+      if (!prev) return;
+      const dx = prev.x - s.x, dy = prev.y - s.y;
+      if (dx === 1 && !dy) rect(x + 3, y, 1, 3);
+      if (dx === -1 && !dy) rect(x - 1, y, 1, 3);
+      if (dy === 1 && !dx) rect(x, y + 3, 3, 1);
+      if (dy === -1 && !dx) rect(x, y - 1, 3, 1);
+    });
+    const h = snake[snake.length - 1];
+    dot(OX + h.x * CELL + 1, OY + h.y * CELL + 1, PAPER);
   }
 
-  render() {
-    const scaledSize = 4 * currentScaleFactor;
-    return(
-      React.createElement("div", {
-        style: { 
-          top: (this.props.top * currentScaleFactor) + "px", 
-          left: (this.props.left * currentScaleFactor) + "px",
-          width: scaledSize + "px",
-          height: scaledSize + "px",
-          borderWidth: (1 * currentScaleFactor) + "px",
-          borderRadius: (scaledSize / 2 + 1 * currentScaleFactor) + "px"
-        },
-        className: "food" }));
-  }}
+  function draw() {
+    ctx.fillStyle = PAPER;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    rect(0, 0, W, H, GHOST);
 
-class Menu extends React.Component {
-  constructor(props) {
-    super(props);
-    this.state = {
-    };
+    if (state === "menu") {
+      center("SNAKE", 18, 4);
+      center(`< LEVEL ${level} >`, 46);
+      center(`WALLS ${walls ? "ON" : "OFF"}`, 55);
+      center(`TOP ${load(recordKey(), 0)}`, 64);
+      center("PRESS ENTER", 74);
+      return;
+    }
+    if (state === "over") {
+      center("GAME OVER", 26, 2);
+      center(`SCORE ${score}`, 44);
+      center(snake.isRecord ? "NEW RECORD!" : `TOP ${record}`, 53);
+      center("ENTER RETRY", 66);
+      center("ESC MENU", 74);
+      return;
+    }
+
+    text(String(score).padStart(4, "0"), 1, 1);
+    if (bonus) text(String(bonus.time), W - 8, 1);
+    rect(0, 7, W, 1);
+    rect(0, 9, W, 1); rect(0, H - 1, W, 1);
+    if (walls) { rect(0, 10, 1, H - 11); rect(W - 1, 10, 1, H - 11); }
+
+    if (blink) drawSnake();
+    if (food) sprite([".#.", "#.#", ".#."], OX + food.x * CELL, OY + food.y * CELL);
+    if (bonus) sprite([
+      "....##..",
+      "...##...",
+      ".##.###.",
+      "########",
+      "########",
+      "########",
+      ".######.",
+      "..#..#.."], OX + bonus.x * CELL, OY + bonus.y * CELL);
+
+    if (state === "pause") {
+      rect(61, 42, 42, 15, PAPER);
+      center("PAUSED", 47);
+    }
   }
 
-  render() {
-    var menu_list = this.props.active ? "menu hidden" : "menu";
-    return(
-      React.createElement("div", { className: menu_list }, "Press ",
-      React.createElement("span", null, "enter"), " to start", React.createElement("br", null),
-      React.createElement("span", null, "w a s d"), " keys to control"));
-  }}
+  function pause() {
+    if (state !== "play") return;
+    clearTimeout(timer);
+    state = "pause";
+    draw();
+  }
+  function resume() {
+    state = "play";
+    schedule();
+    draw();
+  }
 
-window.appInstance = ReactDOM.render( React.createElement(App, null), document.getElementById("root"));
+  addEventListener("keydown", e => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const want = KEYS[e.code];
+    const enter = e.code === "Enter" || e.code === "NumpadEnter";
+    if (want || enter || e.code === "Space") e.preventDefault();
+
+    if (e.code === "KeyM") { sound = !sound; save("snake_sound", sound); return; }
+
+    if (state === "menu") {
+      if (want === "left") level = Math.max(1, level - 1);
+      if (want === "right") level = Math.min(9, level + 1);
+      if (want === "up" || want === "down") walls = !walls;
+      save("snake_level", level);
+      save("snake_walls", walls);
+      if (enter) return newGame();
+      draw();
+    } else if (state === "over") {
+      if (enter) newGame();
+      if (e.code === "Escape") { state = "menu"; draw(); }
+    } else if (state === "play" || state === "pause") {
+      if (e.code === "Escape") { clearTimeout(timer); state = "menu"; return draw(); }
+      if (e.code === "KeyP" || e.code === "Space") return state === "play" ? pause() : resume();
+      if (!want) return;
+      if (state === "pause") resume();
+      const last = queue[queue.length - 1] || dir;
+      const [ax, ay] = DIRS[last], [bx, by] = DIRS[want];
+      if (queue.length < 2 && want !== last && (ax + bx || ay + by)) queue.push(want);
+    }
+  });
+
+  function actionAt(e) {
+    const r = canvas.getBoundingClientRect();
+    const scale = Math.min(r.width / W, r.height / H);
+    const x = (e.clientX - r.left - (r.width - W * scale) / 2) / scale;
+    const y = (e.clientY - r.top - (r.height - H * scale) / 2) / scale;
+    if (x < W / 2 - 30 || x > W / 2 + 30) return null;
+    const row = (top, bottom) => y >= top && y < bottom;
+
+    if (state === "menu") {
+      if (row(44, 53)) return () => {
+        level = x < W / 2 ? Math.max(1, level - 1) : Math.min(9, level + 1);
+        save("snake_level", level);
+        draw();
+      };
+      if (row(53, 62)) return () => { walls = !walls; save("snake_walls", walls); draw(); };
+      if (row(71, 82)) return newGame;
+    }
+    if (state === "over") {
+      if (row(64, 72)) return newGame;
+      if (row(72, 82)) return () => { state = "menu"; draw(); };
+    }
+    return null;
+  }
+  canvas.addEventListener("click", e => actionAt(e)?.());
+  canvas.addEventListener("mousemove", e => {
+    canvas.style.cursor = actionAt(e) ? "pointer" : "default";
+  });
+
+  addEventListener("blur", pause);
+  canvas.width = W * px;
+  canvas.height = H * px;
+  draw();
+})();
